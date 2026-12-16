@@ -5,8 +5,9 @@
 (ontology cloud.itonami.marketplaceorderorchestration.ontology
   (:version 1)
   (:schema-version "kotoba/oac/v1")
-  (:status :active-companion)
-  (:as-of "2026-12-15")
+  (:status :confirmed)
+  (:canonical-authority "cloud-itonami/itonami:ontology/omise-okaimono-ontology.kotoba")
+  (:as-of "2026-12-16")
   (:authority "cloud-itonami/app-itonami-cloud-itonami-marketplace-order")
   (:iri-base "https://itonami.cloud/ns/marketplace-order-orchestration#")
 
@@ -15,7 +16,8 @@
     (:implements [:marketplace-order-orchestration/DomainGovernedArtifact])
     (:primary-key :marketplace-order-orchestration/entityId)
     (:required [:marketplace-order-orchestration/entityId :marketplace-order-orchestration/buyerId :marketplace-order-orchestration/totalAmount :marketplace-order-orchestration/currencyCode :marketplace-order-orchestration/codFlag :marketplace-order-orchestration/currentPhase])
-    (:invariant "A MarketplaceOrder must contain at least one SellerSubOrder; totalAmount must equal the sum of all subOrderAmount values across its sub-orde")
+    (:canonical-class :omise-okaimono/OmiseChuumon)
+    (:invariant "A MarketplaceOrder must contain at least one SellerSubOrder; totalAmount must equal the sum of all subOrderAmount values across its sub-orders (INV-EC-01).")
     (:meaning "aggregate-root"))
 
   (class :marketplace-order-orchestration/SellerSubOrder
@@ -23,7 +25,8 @@
     (:implements [:marketplace-order-orchestration/DomainGovernedArtifact])
     (:primary-key :marketplace-order-orchestration/entityId)
     (:required [:marketplace-order-orchestration/entityId :marketplace-order-orchestration/sellerId :marketplace-order-orchestration/lineItems :marketplace-order-orchestration/subOrderAmount :marketplace-order-orchestration/shippingStatus :marketplace-order-orchestration/estimatedDelivery])
-    (:invariant "A SellerSubOrder may only transition to an OrderPhase reachable via the allowedTransitions defined in the current OrderPhase; terminal phase")
+    (:canonical-class :omise-okaimono/OmiseChuumon)
+    (:invariant "A SellerSubOrder may only transition to an OrderPhase reachable via the allowedTransitions defined in the current OrderPhase; terminal phases cannot regress.")
     (:meaning "state-machine-guard"))
 
   (class :marketplace-order-orchestration/OrderPhase
@@ -31,23 +34,26 @@
     (:implements [:marketplace-order-orchestration/DomainGovernedArtifact])
     (:primary-key :marketplace-order-orchestration/entityId)
     (:required [:marketplace-order-orchestration/entityId :marketplace-order-orchestration/phaseName :marketplace-order-orchestration/isTerminal :marketplace-order-orchestration/allowedTransitions :marketplace-order-orchestration/enteredAt])
-    (:invariant "A SettlementProjection's payoutAmount plus platformFee must equal the sourceSubOrder's subOrderAmount; settlementStatus must not regress fro")
-    (:meaning "projection-invariant"))
+    (:canonical-class :omise-okaimono/OkaimonoShogaiKiseki)
+    (:invariant "An OrderPhase with isTerminal=true must have empty allowedTransitions and close through circular lifecycle routes without final consumer lock-in (INV-EC-09).")
+    (:meaning "lifecycle-phase-definition"))
 
   (class :marketplace-order-orchestration/SettlementProjection
     (:extends [:kotoba/Resource])
     (:implements [:marketplace-order-orchestration/DomainGovernedArtifact])
     (:primary-key :marketplace-order-orchestration/entityId)
     (:required [:marketplace-order-orchestration/entityId :marketplace-order-orchestration/sellerId :marketplace-order-orchestration/payoutAmount :marketplace-order-orchestration/platformFee :marketplace-order-orchestration/settlementStatus :marketplace-order-orchestration/processedAt])
-    (:invariant "An OrderOperation with isReplayable=true must produce identical governorVerdict and executedAt semantics when replayed; non-replayable opera")
-    (:meaning "idempotency-guard"))
+    (:canonical-class :omise-okaimono/ShuppishaSeisanDaicho)
+    (:invariant "A SettlementProjection payoutAmount plus platformFee must equal the sourceSubOrder subOrderAmount; settlementStatus must not regress and requires ADR-0014 HC-Gate requiresOwner=true (INV-EC-08/14).")
+    (:meaning "projection-invariant"))
 
   (class :marketplace-order-orchestration/FulfillmentProjection
     (:extends [:kotoba/Resource])
     (:implements [:marketplace-order-orchestration/DomainGovernedArtifact])
     (:primary-key :marketplace-order-orchestration/entityId)
     (:required [:marketplace-order-orchestration/entityId :marketplace-order-orchestration/sellerId :marketplace-order-orchestration/trackingNumber :marketplace-order-orchestration/carrierCode :marketplace-order-orchestration/dispatchedAt :marketplace-order-orchestration/isDelivered])
-    (:invariant "Once a FulfillmentProjection's isDelivered is true, no further state changes are permitted on that projection or its source SellerSubOrder's")
+    (:canonical-class :omise-okaimono/SoukoHaisouTsiseki)
+    (:invariant "Once a FulfillmentProjection isDelivered is true, no further state changes are permitted on that projection or its source SellerSubOrder (INV-EC-13).")
     (:meaning "terminal-state-guard"))
 
   (class :marketplace-order-orchestration/OrderOperation
@@ -55,8 +61,9 @@
     (:implements [:marketplace-order-orchestration/DomainGovernedArtifact])
     (:primary-key :marketplace-order-orchestration/entityId)
     (:required [:marketplace-order-orchestration/entityId :marketplace-order-orchestration/operationType :marketplace-order-orchestration/initiatedBy :marketplace-order-orchestration/governorVerdict :marketplace-order-orchestration/executedAt :marketplace-order-orchestration/isReplayable])
-    (:invariant "Data != Authority; requires VALIDATE_ONLY before execution.")
-    (:meaning "A discrete operation node in the order operation graph, tracking individual state transitions and their governance outcomes."))
+    (:canonical-class :omise-okaimono/ShobaiKansaShosho)
+    (:invariant "An OrderOperation with isReplayable=true must produce identical governorVerdict and executedAt semantics when replayed; Data != Authority; requires VALIDATE_ONLY before execution.")
+    (:meaning "idempotency-guard"))
 
   (relation :marketplace-order-orchestration/hasSubOrders
     (:from :marketplace-order-orchestration/MarketplaceOrder)
@@ -111,6 +118,7 @@
     (:target :marketplace-order-orchestration/SettlementProjection)
     (:execution-protocol :validate-only-then-execute)
     (:authority :none-data-only)
+    (:requires-owner true)
     (:meaning "Processes a pending settlement projection, calculating platform fees and marking the payout as processed."))
 
 )
