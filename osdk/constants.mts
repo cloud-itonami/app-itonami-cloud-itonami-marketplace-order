@@ -1,11 +1,33 @@
 export const REPO_FULL_NAME = "cloud-itonami/app-itonami-cloud-itonami-marketplace-order" as const;
 export const ONTOLOGY_RID = "ri.ontology.main.ontology.cloud-itonami-app-itonami-cloud-itonami-marketpl-v1" as const;
-export const ONTOLOGY_NAMESPACE = "cloud.itonami.marketplaceorderorchestration" as const;
+export const ONTOLOGY_NAMESPACE = "cloud.itonami.marketplaceorder" as const;
 export const ONTOLOGY_API_NAME = "cloudItonamiAppItonamiCloudItonamiMarketplaceOrd" as const;
-export const ONTOLOGY_DISPLAY_NAME = "Federated Marketplace Order Orchestration" as const;
-export const ONTOLOGY_SUMMARY = "Ontology for a cross-actor marketplace order orchestrator that decomposes a parent basket into per-seller sub-orders, governs their lifecycle through phase transitions, and coordinates settlement and" as const;
-export const INTERFACE_API_NAME = "DomainGovernedArtifact" as const;
-export const SDK_PACKAGE_NAME = "@itonami/marketplace-order-orchestration-osdk/1" as const;
+export const ONTOLOGY_DISPLAY_NAME = "MARKETPLACE-ORDER Canonical Taxonomy" as const;
+export const ONTOLOGY_SUMMARY = "MARKETPLACE-ORDER: cloud-itonami-marketplace-order" as const;
+export const INTERFACE_API_NAME = "gov.DomainGovernedArtifact" as const;
+export const CROSS_ONTOLOGY_MODE = true as const;
+export const ONTOLOGY_VERIFICATION_STATE = "confirmed" as const;
+export const CANONICAL_PARENT_OBJECT = "oac.BunruiTaikeiScheme" as const;
+export const CANONICAL_PARENT_INTERFACE = "oac.ContentAddressedArtifact" as const;
+export const IMPORTED_ONTOLOGY_REFS = ["west-manifest.governance-core (gov.DomainGovernedArtifact, gov.RepositoryAnchor)","itonami.oac.keisan.shushu (oac.BunruiTaikeiScheme)"] as const;
+export const CROSS_ONTOLOGY_LINKS = [
+  {
+    "apiName": "marketplaceOrderToRepositoryAnchor",
+    "fromObject": "MarketplaceOrderSchemeEntry",
+    "targetObject": "gov.RepositoryAnchor",
+    "targetOntology": "west-manifest.governance-core",
+    "foreignKey": "repositoryAnchorId"
+  },
+  {
+    "apiName": "marketplaceOrderToCanonicalParent",
+    "fromObject": "MarketplaceOrderSchemeEntry",
+    "targetObject": "oac.BunruiTaikeiScheme",
+    "targetOntology": "itonami.oac.keisan.shushu",
+    "foreignKey": "canonicalTargetId"
+  }
+] as const;
+export const MD_DOCS_INDEXED = 1 as const;
+export const SDK_PACKAGE_NAME = "@itonami/marketplace-order-osdk/1" as const;
 export const GREEN_CROSS_ADR = "ADR-2608130100" as const;
 export const CREDENTIAL_CARDS_ADR = "ADR-0093" as const;
 export const RESERVED_YATAVERSE_PORT = 8788 as const;
@@ -17,33 +39,23 @@ export const GOVERNANCE_STATUSES = ["admitted", "passed", "recorded", "blocked"]
 export type GovernanceStatus = (typeof GOVERNANCE_STATUSES)[number];
 
 export const OBJECT_TYPE_PRIMARY_KEYS = {
-  "MarketplaceOrder": "entityId",
-  "SellerSubOrder": "entityId",
-  "OrderPhase": "entityId",
-  "SettlementProjection": "entityId",
-  "FulfillmentProjection": "entityId",
-  "OrderOperation": "entityId"
+  "MarketplaceOrderSchemeEntry": "schemeEntryId",
+  "MarketplaceOrderConceptNode": "conceptNodeId",
+  "MarketplaceOrderCrosswalkEdge": "crosswalkEdgeId",
+  "MarketplaceOrderReceipt": "receiptId"
 } as const;
 export const ACTION_BINDINGS = {
-  "place-marketplace-order": {
-    "objectType": "MarketplaceOrder",
-    "primaryKey": "entityId"
+  "confirm-taxonomy-scheme": {
+    "objectType": "MarketplaceOrderSchemeEntry",
+    "primaryKey": "schemeEntryId"
   },
-  "confirm-sub-order": {
-    "objectType": "SellerSubOrder",
-    "primaryKey": "entityId"
+  "register-concept-node": {
+    "objectType": "MarketplaceOrderConceptNode",
+    "primaryKey": "conceptNodeId"
   },
-  "dispatch-shipment": {
-    "objectType": "FulfillmentProjection",
-    "primaryKey": "entityId"
-  },
-  "govern-order-transition": {
-    "objectType": "OrderOperation",
-    "primaryKey": "entityId"
-  },
-  "settle-seller-payout": {
-    "objectType": "SettlementProjection",
-    "primaryKey": "entityId"
+  "record-crosswalk-edge": {
+    "objectType": "MarketplaceOrderCrosswalkEdge",
+    "primaryKey": "crosswalkEdgeId"
   }
 } as const;
 export type ActionApiName = keyof typeof ACTION_BINDINGS;

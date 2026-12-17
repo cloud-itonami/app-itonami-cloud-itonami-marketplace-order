@@ -2,123 +2,95 @@
 ; Conforms to kotoba/oac/v1 S-form (zero EDN reader tags, Data != Authority).
 ; Primary executable OSDK SSOT: osdk/ontology.mts + osdk/runtime.mts
 
-(ontology cloud.itonami.marketplaceorderorchestration.ontology
+(ontology cloud.itonami.marketplaceorder.ontology
   (:version 1)
   (:schema-version "kotoba/oac/v1")
-  (:status :confirmed)
-  (:canonical-authority "cloud-itonami/itonami:ontology/omise-okaimono-ontology.kotoba")
-  (:as-of "2026-12-16")
+  (:status :active-companion)
+  (:verification-state :confirmed)
+  (:as-of "2026-12-17")
   (:authority "cloud-itonami/app-itonami-cloud-itonami-marketplace-order")
-  (:iri-base "https://itonami.cloud/ns/marketplace-order-orchestration#")
+  (:iri-base "https://itonami.cloud/ns/marketplace-order#")
+  (:imports ["lang/ontology-as-code.kotoba" "west-manifest/docs/process-cycle/ontology/oac/governance-core.kotoba" "itonami/ontology/oac-keisan-shushu.kotoba"])
 
-  (class :marketplace-order-orchestration/MarketplaceOrder
+  (class :marketplace-order/MarketplaceOrderSchemeEntry
     (:extends [:kotoba/Resource])
-    (:implements [:marketplace-order-orchestration/DomainGovernedArtifact])
-    (:primary-key :marketplace-order-orchestration/entityId)
-    (:required [:marketplace-order-orchestration/entityId :marketplace-order-orchestration/buyerId :marketplace-order-orchestration/totalAmount :marketplace-order-orchestration/currencyCode :marketplace-order-orchestration/codFlag :marketplace-order-orchestration/currentPhase])
-    (:canonical-class :omise-okaimono/OmiseChuumon)
-    (:invariant "A MarketplaceOrder must contain at least one SellerSubOrder; totalAmount must equal the sum of all subOrderAmount values across its sub-orders (INV-EC-01).")
-    (:meaning "aggregate-root"))
+    (:implements [:gov/DomainGovernedArtifact :oac/ContentAddressedArtifact])
+    (:verification-state :confirmed)
+    (:primary-key :marketplace-order/schemeEntryId)
+    (:required [:marketplace-order/schemeEntryId :marketplace-order/schemeCode :marketplace-order/canonicalParentScheme :marketplace-order/codebookDigest :marketplace-order/revisionLabel])
+    (:invariant "Confirmed deterministically from official codebook + itonami/ontology/oac-keisan-shushu.kotoba.")
+    (:meaning "Canonical scheme entry implementing oac.ContentAddressedArtifact (MARKETPLACE-ORDER)"))
 
-  (class :marketplace-order-orchestration/SellerSubOrder
+  (class :marketplace-order/MarketplaceOrderConceptNode
     (:extends [:kotoba/Resource])
-    (:implements [:marketplace-order-orchestration/DomainGovernedArtifact])
-    (:primary-key :marketplace-order-orchestration/entityId)
-    (:required [:marketplace-order-orchestration/entityId :marketplace-order-orchestration/sellerId :marketplace-order-orchestration/lineItems :marketplace-order-orchestration/subOrderAmount :marketplace-order-orchestration/shippingStatus :marketplace-order-orchestration/estimatedDelivery])
-    (:canonical-class :omise-okaimono/OmiseChuumon)
-    (:invariant "A SellerSubOrder may only transition to an OrderPhase reachable via the allowedTransitions defined in the current OrderPhase; terminal phases cannot regress.")
-    (:meaning "state-machine-guard"))
+    (:implements [:gov/DomainGovernedArtifact :oac/ContentAddressedArtifact])
+    (:verification-state :confirmed)
+    (:primary-key :marketplace-order/conceptNodeId)
+    (:required [:marketplace-order/conceptNodeId :marketplace-order/classificationCode :marketplace-order/canonicalLabel :marketplace-order/hierarchyDepth :marketplace-order/parentConceptCode :marketplace-order/schemeEntryId])
+    (:invariant "Every concept node binds to a schemeEntryId and official classificationCode.")
+    (:meaning "Individual node in MARKETPLACE-ORDER hierarchy"))
 
-  (class :marketplace-order-orchestration/OrderPhase
+  (class :marketplace-order/MarketplaceOrderCrosswalkEdge
     (:extends [:kotoba/Resource])
-    (:implements [:marketplace-order-orchestration/DomainGovernedArtifact])
-    (:primary-key :marketplace-order-orchestration/entityId)
-    (:required [:marketplace-order-orchestration/entityId :marketplace-order-orchestration/phaseName :marketplace-order-orchestration/isTerminal :marketplace-order-orchestration/allowedTransitions :marketplace-order-orchestration/enteredAt])
-    (:canonical-class :omise-okaimono/OkaimonoShogaiKiseki)
-    (:invariant "An OrderPhase with isTerminal=true must have empty allowedTransitions and close through circular lifecycle routes without final consumer lock-in (INV-EC-09).")
-    (:meaning "lifecycle-phase-definition"))
+    (:implements [:gov/DomainGovernedArtifact :oac/ContentAddressedArtifact])
+    (:verification-state :confirmed)
+    (:primary-key :marketplace-order/crosswalkEdgeId)
+    (:required [:marketplace-order/crosswalkEdgeId :marketplace-order/targetSchemeCode :marketplace-order/targetConceptCode :marketplace-order/mappingRelation :marketplace-order/conceptNodeId])
+    (:invariant "Crosswalk edges carry non-empty targetSchemeCode and explicit mappingRelation.")
+    (:meaning "Cross-scheme semantic mapping edge for MARKETPLACE-ORDER"))
 
-  (class :marketplace-order-orchestration/SettlementProjection
+  (class :marketplace-order/MarketplaceOrderReceipt
     (:extends [:kotoba/Resource])
-    (:implements [:marketplace-order-orchestration/DomainGovernedArtifact])
-    (:primary-key :marketplace-order-orchestration/entityId)
-    (:required [:marketplace-order-orchestration/entityId :marketplace-order-orchestration/sellerId :marketplace-order-orchestration/payoutAmount :marketplace-order-orchestration/platformFee :marketplace-order-orchestration/settlementStatus :marketplace-order-orchestration/processedAt])
-    (:canonical-class :omise-okaimono/ShuppishaSeisanDaicho)
-    (:invariant "A SettlementProjection payoutAmount plus platformFee must equal the sourceSubOrder subOrderAmount; settlementStatus must not regress and requires ADR-0014 HC-Gate requiresOwner=true (INV-EC-08/14).")
-    (:meaning "projection-invariant"))
+    (:implements [:gov/DomainGovernedArtifact :oac/ContentAddressedArtifact])
+    (:verification-state :confirmed)
+    (:primary-key :marketplace-order/receiptId)
+    (:required [:marketplace-order/receiptId :marketplace-order/rootCid :marketplace-order/storageBackend :marketplace-order/verifiedAt :marketplace-order/schemeEntryId])
+    (:invariant "r2Used=false; every receipt records a valid CIDv1 rootCid.")
+    (:meaning "Content-addressed Backblaze B2 persistence receipt for MARKETPLACE-ORDER"))
 
-  (class :marketplace-order-orchestration/FulfillmentProjection
-    (:extends [:kotoba/Resource])
-    (:implements [:marketplace-order-orchestration/DomainGovernedArtifact])
-    (:primary-key :marketplace-order-orchestration/entityId)
-    (:required [:marketplace-order-orchestration/entityId :marketplace-order-orchestration/sellerId :marketplace-order-orchestration/trackingNumber :marketplace-order-orchestration/carrierCode :marketplace-order-orchestration/dispatchedAt :marketplace-order-orchestration/isDelivered])
-    (:canonical-class :omise-okaimono/SoukoHaisouTsiseki)
-    (:invariant "Once a FulfillmentProjection isDelivered is true, no further state changes are permitted on that projection or its source SellerSubOrder (INV-EC-13).")
-    (:meaning "terminal-state-guard"))
+  (relation :marketplace-order/schemeToConceptNodes
+    (:from :marketplace-order/MarketplaceOrderSchemeEntry)
+    (:to :marketplace-order/MarketplaceOrderConceptNode)
+    (:foreign-key :marketplace-order/schemeEntryId))
 
-  (class :marketplace-order-orchestration/OrderOperation
-    (:extends [:kotoba/Resource])
-    (:implements [:marketplace-order-orchestration/DomainGovernedArtifact])
-    (:primary-key :marketplace-order-orchestration/entityId)
-    (:required [:marketplace-order-orchestration/entityId :marketplace-order-orchestration/operationType :marketplace-order-orchestration/initiatedBy :marketplace-order-orchestration/governorVerdict :marketplace-order-orchestration/executedAt :marketplace-order-orchestration/isReplayable])
-    (:canonical-class :omise-okaimono/ShobaiKansaShosho)
-    (:invariant "An OrderOperation with isReplayable=true must produce identical governorVerdict and executedAt semantics when replayed; Data != Authority; requires VALIDATE_ONLY before execution.")
-    (:meaning "idempotency-guard"))
+  (relation :marketplace-order/conceptToCrosswalkEdges
+    (:from :marketplace-order/MarketplaceOrderConceptNode)
+    (:to :marketplace-order/MarketplaceOrderCrosswalkEdge)
+    (:foreign-key :marketplace-order/conceptNodeId))
 
-  (relation :marketplace-order-orchestration/hasSubOrders
-    (:from :marketplace-order-orchestration/MarketplaceOrder)
-    (:to :marketplace-order-orchestration/SellerSubOrder)
-    (:foreign-key :marketplace-order-orchestration/entityId))
+  (relation :marketplace-order/schemeToReceipts
+    (:from :marketplace-order/MarketplaceOrderSchemeEntry)
+    (:to :marketplace-order/MarketplaceOrderReceipt)
+    (:foreign-key :marketplace-order/schemeEntryId))
 
-  (relation :marketplace-order-orchestration/transitionsToPhase
-    (:from :marketplace-order-orchestration/SellerSubOrder)
-    (:to :marketplace-order-orchestration/OrderPhase)
-    (:foreign-key :marketplace-order-orchestration/entityId))
+  (cross-relation :marketplace-order/marketplaceOrderToRepositoryAnchor
+    (:from :marketplace-order/MarketplaceOrderSchemeEntry)
+    (:target-ontology "west-manifest.governance-core")
+    (:to :gov/RepositoryAnchor)
+    (:foreign-key :marketplace-order/repositoryAnchorId))
 
-  (relation :marketplace-order-orchestration/producesSettlement
-    (:from :marketplace-order-orchestration/SellerSubOrder)
-    (:to :marketplace-order-orchestration/SettlementProjection)
-    (:foreign-key :marketplace-order-orchestration/entityId))
+  (cross-relation :marketplace-order/marketplaceOrderToCanonicalParent
+    (:from :marketplace-order/MarketplaceOrderSchemeEntry)
+    (:target-ontology "itonami.oac.keisan.shushu")
+    (:to :oac/BunruiTaikeiScheme)
+    (:foreign-key :marketplace-order/canonicalTargetId))
 
-  (relation :marketplace-order-orchestration/producesFulfillment
-    (:from :marketplace-order-orchestration/SellerSubOrder)
-    (:to :marketplace-order-orchestration/FulfillmentProjection)
-    (:foreign-key :marketplace-order-orchestration/entityId))
-
-  (relation :marketplace-order-orchestration/recordsOperation
-    (:from :marketplace-order-orchestration/MarketplaceOrder)
-    (:to :marketplace-order-orchestration/OrderOperation)
-    (:foreign-key :marketplace-order-orchestration/entityId))
-
-  (action :marketplace-order-orchestration/place-marketplace-order
-    (:target :marketplace-order-orchestration/MarketplaceOrder)
+  (action :marketplace-order/confirm-taxonomy-scheme
+    (:target :marketplace-order/MarketplaceOrderSchemeEntry)
     (:execution-protocol :validate-only-then-execute)
     (:authority :none-data-only)
-    (:meaning "Creates a new parent marketplace order from a buyer's basket, decomposing it into per-seller sub-orders based on catalog assignments."))
+    (:meaning "Confirm MARKETPLACE-ORDER scheme linkage to itonami .kotoba with VALIDATE_ONLY dry-run."))
 
-  (action :marketplace-order-orchestration/confirm-sub-order
-    (:target :marketplace-order-orchestration/SellerSubOrder)
+  (action :marketplace-order/register-concept-node
+    (:target :marketplace-order/MarketplaceOrderConceptNode)
     (:execution-protocol :validate-only-then-execute)
     (:authority :none-data-only)
-    (:meaning "Transitions a seller sub-order from pending to confirmed state, triggering settlement projection generation."))
+    (:meaning "Deterministically register a MARKETPLACE-ORDER concept node from the official codebook."))
 
-  (action :marketplace-order-orchestration/dispatch-shipment
-    (:target :marketplace-order-orchestration/FulfillmentProjection)
+  (action :marketplace-order/record-crosswalk-edge
+    (:target :marketplace-order/MarketplaceOrderCrosswalkEdge)
     (:execution-protocol :validate-only-then-execute)
     (:authority :none-data-only)
-    (:meaning "Marks a fulfillment projection as dispatched with carrier and tracking information, advancing the sub-order to in-transit phase."))
-
-  (action :marketplace-order-orchestration/govern-order-transition
-    (:target :marketplace-order-orchestration/OrderOperation)
-    (:execution-protocol :validate-only-then-execute)
-    (:authority :none-data-only)
-    (:meaning "Evaluates a proposed order state transition against the governor rules and records the verdict (approved, rejected, or deferred)."))
-
-  (action :marketplace-order-orchestration/settle-seller-payout
-    (:target :marketplace-order-orchestration/SettlementProjection)
-    (:execution-protocol :validate-only-then-execute)
-    (:authority :none-data-only)
-    (:requires-owner true)
-    (:meaning "Processes a pending settlement projection, calculating platform fees and marking the payout as processed."))
+    (:meaning "Record a verified crosswalk edge from MARKETPLACE-ORDER."))
 
 )
