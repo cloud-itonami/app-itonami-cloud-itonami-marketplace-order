@@ -8,20 +8,20 @@ import type {
 } from '@osdk/client';
 import { $osdkMetadata } from '../../OntologyMetadata.js';
 
-export namespace placeMarketplaceOrder {
+export namespace recordCrosswalkEdge {
   // Represents the definition of the parameters for the action
   export type ParamsDefinition = {
-    buyerId: {
-      displayName: 'BuyerId';
-      multiplicity: false;
-      nullable: false;
-      type: 'string';
-    };
-    codFlag: {
-      displayName: 'CodFlag';
+    canonicalTargetId: {
+      displayName: 'CanonicalTargetId';
       multiplicity: false;
       nullable: true;
-      type: 'boolean';
+      type: 'string';
+    };
+    conceptNodeId: {
+      displayName: 'ConceptNodeId';
+      multiplicity: false;
+      nullable: true;
+      type: 'string';
     };
     createdAt: {
       displayName: 'CreatedAt';
@@ -29,16 +29,10 @@ export namespace placeMarketplaceOrder {
       nullable: false;
       type: 'timestamp';
     };
-    currencyCode: {
-      displayName: 'CurrencyCode';
+    crosswalkEdgeId: {
+      displayName: 'CrosswalkEdgeId';
       multiplicity: false;
       nullable: false;
-      type: 'string';
-    };
-    currentPhase: {
-      displayName: 'CurrentPhase';
-      multiplicity: false;
-      nullable: true;
       type: 'string';
     };
     egressPermitted: {
@@ -46,12 +40,6 @@ export namespace placeMarketplaceOrder {
       multiplicity: false;
       nullable: false;
       type: 'boolean';
-    };
-    entityId: {
-      displayName: 'EntityId';
-      multiplicity: false;
-      nullable: false;
-      type: 'string';
     };
     executionMode: {
       displayName: 'ExecutionMode';
@@ -65,11 +53,35 @@ export namespace placeMarketplaceOrder {
       nullable: false;
       type: 'string';
     };
-    totalAmount: {
-      displayName: 'TotalAmount';
+    mappingRelation: {
+      displayName: 'MappingRelation';
       multiplicity: false;
       nullable: false;
-      type: 'double';
+      type: 'string';
+    };
+    ontologyVerificationState: {
+      displayName: 'OntologyVerificationState';
+      multiplicity: false;
+      nullable: true;
+      type: 'string';
+    };
+    repositoryAnchorId: {
+      displayName: 'RepositoryAnchorId';
+      multiplicity: false;
+      nullable: true;
+      type: 'string';
+    };
+    targetConceptCode: {
+      displayName: 'TargetConceptCode';
+      multiplicity: false;
+      nullable: false;
+      type: 'string';
+    };
+    targetSchemeCode: {
+      displayName: 'TargetSchemeCode';
+      multiplicity: false;
+      nullable: false;
+      type: 'string';
     };
     updatedAt: {
       displayName: 'UpdatedAt';
@@ -86,28 +98,32 @@ export namespace placeMarketplaceOrder {
   };
 
   /**
-   * Creates a new parent marketplace order from a buyer's basket, decomposing it into per-seller sub-orders based on catalog assignments.
+   * Record a verified crosswalk edge from MARKETPLACE-ORDER.
    */
   export interface Params {
-    readonly buyerId: ActionParam.PrimitiveType<'string'>;
+    readonly canonicalTargetId?: ActionParam.PrimitiveType<'string'> | null;
 
-    readonly codFlag?: ActionParam.PrimitiveType<'boolean'> | null;
+    readonly conceptNodeId?: ActionParam.PrimitiveType<'string'> | null;
 
     readonly createdAt: ActionParam.PrimitiveType<'timestamp'>;
 
-    readonly currencyCode: ActionParam.PrimitiveType<'string'>;
-
-    readonly currentPhase?: ActionParam.PrimitiveType<'string'> | null;
+    readonly crosswalkEdgeId: ActionParam.PrimitiveType<'string'>;
 
     readonly egressPermitted: ActionParam.PrimitiveType<'boolean'>;
-
-    readonly entityId: ActionParam.PrimitiveType<'string'>;
 
     readonly executionMode: ActionParam.PrimitiveType<'string'>;
 
     readonly governanceStatus: ActionParam.PrimitiveType<'string'>;
 
-    readonly totalAmount: ActionParam.PrimitiveType<'double'>;
+    readonly mappingRelation: ActionParam.PrimitiveType<'string'>;
+
+    readonly ontologyVerificationState?: ActionParam.PrimitiveType<'string'> | null;
+
+    readonly repositoryAnchorId?: ActionParam.PrimitiveType<'string'> | null;
+
+    readonly targetConceptCode: ActionParam.PrimitiveType<'string'>;
+
+    readonly targetSchemeCode: ActionParam.PrimitiveType<'string'>;
 
     readonly updatedAt?: ActionParam.PrimitiveType<'timestamp'> | null;
 
@@ -117,68 +133,70 @@ export namespace placeMarketplaceOrder {
   // Represents a fqn of the action
   export interface Signatures {
     /**
-     * Creates a new parent marketplace order from a buyer's basket, decomposing it into per-seller sub-orders based on catalog assignments.
+     * Record a verified crosswalk edge from MARKETPLACE-ORDER.
      */
     applyAction<OP extends ApplyActionOptions>(
-      args: placeMarketplaceOrder.Params,
+      args: recordCrosswalkEdge.Params,
       options?: OP,
     ): Promise<ActionReturnTypeForOptions<OP>>;
 
     batchApplyAction<OP extends ApplyBatchActionOptions>(
-      args: ReadonlyArray<placeMarketplaceOrder.Params>,
+      args: ReadonlyArray<recordCrosswalkEdge.Params>,
       options?: OP,
     ): Promise<ActionReturnTypeForOptions<OP>>;
   }
 }
 
 /**
- * Creates a new parent marketplace order from a buyer's basket, decomposing it into per-seller sub-orders based on catalog assignments.
+ * Record a verified crosswalk edge from MARKETPLACE-ORDER.
  *
  * **Note on null values:** _For optional parameters, explicitly providing a null value instead of undefined
  * can change the behavior of the applied action. If prefills are configured, null prevents them
  * from being applied. If a parameter modifies an object's property, null will clear the data from
  * the object, whereas undefined would not modify that property._
- * @param {ActionParam.PrimitiveType<"string">} buyerId
- * @param {ActionParam.PrimitiveType<"boolean">} [codFlag]
+ * @param {ActionParam.PrimitiveType<"string">} [canonicalTargetId]
+ * @param {ActionParam.PrimitiveType<"string">} [conceptNodeId]
  * @param {ActionParam.PrimitiveType<"timestamp">} createdAt
- * @param {ActionParam.PrimitiveType<"string">} currencyCode
- * @param {ActionParam.PrimitiveType<"string">} [currentPhase]
+ * @param {ActionParam.PrimitiveType<"string">} crosswalkEdgeId
  * @param {ActionParam.PrimitiveType<"boolean">} egressPermitted
- * @param {ActionParam.PrimitiveType<"string">} entityId
  * @param {ActionParam.PrimitiveType<"string">} executionMode
  * @param {ActionParam.PrimitiveType<"string">} governanceStatus
- * @param {ActionParam.PrimitiveType<"double">} totalAmount
+ * @param {ActionParam.PrimitiveType<"string">} mappingRelation
+ * @param {ActionParam.PrimitiveType<"string">} [ontologyVerificationState]
+ * @param {ActionParam.PrimitiveType<"string">} [repositoryAnchorId]
+ * @param {ActionParam.PrimitiveType<"string">} targetConceptCode
+ * @param {ActionParam.PrimitiveType<"string">} targetSchemeCode
  * @param {ActionParam.PrimitiveType<"timestamp">} [updatedAt]
  * @param {ActionParam.PrimitiveType<"string">} validationDigest
  */
-export interface placeMarketplaceOrder extends ActionDefinition<placeMarketplaceOrder.Signatures> {
+export interface recordCrosswalkEdge extends ActionDefinition<recordCrosswalkEdge.Signatures> {
   __DefinitionMetadata?: {
-    apiName: 'placeMarketplaceOrder';
-    description: "Creates a new parent marketplace order from a buyer's basket, decomposing it into per-seller sub-orders based on catalog assignments.";
-    displayName: 'Place Marketplace Order';
+    apiName: 'recordCrosswalkEdge';
+    description: 'Record a verified crosswalk edge from MARKETPLACE-ORDER.';
+    displayName: 'Record Crosswalk Edge';
     modifiedEntities: {
-      MarketplaceOrder: {
+      MarketplaceOrderCrosswalkEdge: {
         created: true;
         modified: false;
       };
     };
-    parameters: placeMarketplaceOrder.ParamsDefinition;
-    rid: 'ri.action.place-marketplace-order';
+    parameters: recordCrosswalkEdge.ParamsDefinition;
+    rid: 'ri.action.record-crosswalk-edge';
     status: 'ACTIVE';
     type: 'action';
-    unsanitizedApiName: 'place-marketplace-order';
+    unsanitizedApiName: 'record-crosswalk-edge';
 
-    signatures: placeMarketplaceOrder.Signatures;
+    signatures: recordCrosswalkEdge.Signatures;
   };
-  apiName: 'placeMarketplaceOrder';
+  apiName: 'recordCrosswalkEdge';
   type: 'action';
-  unsanitizedApiName: 'place-marketplace-order';
+  unsanitizedApiName: 'record-crosswalk-edge';
   osdkMetadata: typeof $osdkMetadata;
 }
 
-export const placeMarketplaceOrder: placeMarketplaceOrder = {
-  apiName: 'placeMarketplaceOrder',
+export const recordCrosswalkEdge: recordCrosswalkEdge = {
+  apiName: 'recordCrosswalkEdge',
   type: 'action',
-  unsanitizedApiName: 'place-marketplace-order',
+  unsanitizedApiName: 'record-crosswalk-edge',
   osdkMetadata: $osdkMetadata,
 };
